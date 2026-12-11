@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seashell Viewer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <canvas id="viewport"></canvas>
+
+  <!-- Parameter Panel -->
+  <aside id="panel">
+    <h1>Seashell Viewer</h1>
+
+    <!-- Preset selector -->
+    <section>
+      <label for="preset">Preset</label>
+      <select id="preset"></select>
+    </section>
+
+    <hr>
+
+    <!-- Spiral parameters -->
+    <section>
+      <h2>Spiral</h2>
+
+      <label for="lambda">Lambda (per-step)
+        <span class="val" id="lambda-val"></span>
+      </label>
+      <input type="range" id="lambda" min="1.001" max="1.40" step="0.001" value="1.007">
+
+      <label for="z0">z0
+        <span class="val" id="z0-val"></span>
+      </label>
+      <input type="range" id="z0" min="0" max="30" step="0.1" value="1.9">
+
+      <label for="turns">Turns
+        <span class="val" id="turns-val"></span>
+      </label>
+      <input type="range" id="turns" min="0.25" max="24" step="0.25" value="8">
+    </section>
+
+    <hr>
+
+    <!-- Cross-section -->
+    <section>
+      <h2>Cross-section</h2>
+
+      <label for="shape">Shape</label>
+      <select id="shape">
+        <option value="circle">Circle</option>
+        <option value="ellipse">Ellipse</option>
+      </select>
+
+      <div id="ellipse-params">
+        <label for="semiA">Semi-axis a (radial)
+          <span class="val" id="semiA-val"></span>
+        </label>
+        <input type="range" id="semiA" min="0.05" max="30.0" step="0.05" value="1.0">
+
+        <label for="semiB">Semi-axis b (vertical)
+          <span class="val" id="semiB-val"></span>
+        </label>
+        <input type="range" id="semiB" min="0.05" max="30.0" step="0.05" value="1.0">
+      </div>
+
+      <label class="toggle-label">
+        <input type="checkbox" id="autoSize" checked>
+        Auto-size (fit to whorl gap)
+      </label>
+    </section>
+
+    <hr>
+
+    <!-- Frame -->
+    <section>
+      <h2>Frame</h2>
+      <select id="frame">
+        <option value="frenet">Frenet (orthoclinal)</option>
+        <option value="axis">Axis-aligned</option>
+      </select>
+    </section>
+
+    <hr>
+
+    <!-- Mesh quality -->
+    <section>
+      <h2>Quality</h2>
+      <label for="segments">Segments
+        <span class="val" id="segments-val"></span>
+      </label>
+      <input type="range" id="segments" min="16" max="128" step="4" value="64">
+    </section>
+
+    <hr>
+
+    <!-- Texture -->
+    <section>
+      <h2>Texture</h2>
+
+      <label for="textureType">Type</label>
+      <select id="textureType">
+        <option value="none">None (solid color)</option>
+        <optgroup label="Reaction-Diffusion (Paper Sec. 3)">
+          <option value="rd-stripes">Stripes (Fig 11, RD)</option>
+          <option value="rd-amoria">Amoria undulata (Fig 12, RD)</option>
+          <option value="rd-volutoconus">Volutoconus (Fig 13, RD)</option>
+          <option value="rd-oliva">Oliva porphyria (Fig 14, RD)</option>
+          <option value="rd-conus">Conus marmoreus (Fig 15, RD)</option>
+        </optgroup>
+        <optgroup label="Cellular Automata">
+          <option value="ca-oliva">Oliva porphyria (Rule 30)</option>
+          <option value="ca-conus">Conus marmoreus (Rule 90)</option>
+        </optgroup>
+        <optgroup label="Procedural">
+          <option value="growth-lines">Growth Lines</option>
+          <option value="spiral-bands">Spiral Bands</option>
+          <option value="diagonal-lines">Diagonal Lines</option>
+          <option value="triangular-waves">Triangular Waves</option>
+          <option value="natural">Natural Shell</option>
+        </optgroup>
+        <optgroup label="Debug">
+          <option value="uv-debug">UV Debug</option>
+          <option value="checker">Checkerboard</option>
+        </optgroup>
+        <optgroup label="Custom">
+          <option value="image">Image (upload)</option>
+        </optgroup>
+      </select>
+
+      <div id="image-upload-wrapper" style="display:none">
+        <label class="file-upload-label">
+          <input type="file" id="textureFile" accept="image/*">
+          <span class="file-upload-btn">Choose image&hellip;</span>
+          <span class="file-upload-name" id="textureFileName">No file</span>
+        </label>
+      </div>
+
+      <label for="texRepeatU">Repeat U
+        <span class="val" id="texRepeatU-val"></span>
+      </label>
+      <input type="range" id="texRepeatU" min="1" max="40" step="1" value="1">
+
+      <label for="texRepeatV">Repeat V
+        <span class="val" id="texRepeatV-val"></span>
+      </label>
+      <input type="range" id="texRepeatV" min="1" max="40" step="1" value="1">
+
+      <div id="texPreviewWrapper" style="display:none">
+        <div class="preview-header">
+          <span>Preview</span>
+          <a id="texPreviewSave" href="#" download="texture.png" title="Download PNG">Save</a>
+        </div>
+        <canvas id="texPreview" width="256" height="256"
+                title="Click to open full size in new tab"></canvas>
+        <div class="preview-axes">u (cross-section) &rarr; &nbsp;|&nbsp; v (spiral) &darr;</div>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- Visual -->
+    <section>
+      <h2>Visual</h2>
+      <label class="toggle-label">
+        <input type="checkbox" id="wireframe">
+        Wireframe
+      </label>
+      <label for="color">Color (no texture)</label>
+      <input type="color" id="color" value="#d4956a">
+    </section>
+
+    <div id="stats"></div>
+  </aside>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
